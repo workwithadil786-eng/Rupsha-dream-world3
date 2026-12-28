@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111526"><link rel="manifest" href="manifest.webmanifest"><title>RUPSHA : DREAM WORLD</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111526;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;padding:env(safe-area-inset-top) 10px 10px;pointer-events:none}
+.top{display:flex;justify-content:space-between;gap:7px;align-items:flex-start}.panel{background:#111827c9;border:1px solid #ffffff2b;border-radius:13px;padding:8px 10px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0003}
+.logo{font-weight:900;font-size:12px;letter-spacing:.3px}.sub{font-size:9px;color:#c4cbe0;margin-top:2px}
+#mission{font-size:11px;max-width:52%;line-height:1.3}#mission b{display:block;color:#ffc9e5;font-size:9px;letter-spacing:.7px;margin-bottom:3px}
+#stats{font-size:10px;text-align:right;white-space:nowrap}
+#hint{position:fixed;top:70px;left:50%;transform:translateX(-50%);font-size:10px;background:#111827b8;padding:7px 11px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#controls{position:fixed;inset:auto 0 0;height:170px;pointer-events:none}
+#base{position:absolute;left:18px;bottom:18px;width:118px;height:118px;border-radius:50%;background:#e8d9ff22;border:1px solid #ffffff66;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#f4eaffaa;border:1px solid white;box-shadow:0 3px 12px #0005}
+#buttons{position:absolute;right:15px;bottom:24px;display:flex;gap:9px;align-items:flex-end;pointer-events:auto}
+button{font-weight:850;touch-action:none}.ctrl{width:61px;height:61px;border-radius:50%;border:1px solid #ffffff88;background:#18213bdc;color:#fff;font-size:10px}
+#act{width:73px;height:73px;background:#ffc4e4;color:#4b2040;border:0;font-size:11px}
+#toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:#1a2035ed;border:1px solid #ffffff40;padding:10px 13px;border-radius:12px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
+#start{position:fixed;inset:0;z-index:5;background:linear-gradient(145deg,#13172bfa,#322b4ef0);display:flex;align-items:center;justify-content:center;padding:20px}
+.startbox{width:min(440px,100%);padding:23px;border-radius:24px;background:#171d32;border:1px solid #ffffff2b;box-shadow:0 22px 65px #0008}
+h1{font-size:28px;line-height:1.02;margin:0 0 9px;letter-spacing:-1px}h1 span{color:#ffc4e4}.lead{color:#d4d5e8;font-size:13px;line-height:1.5;margin:0 0 17px}
+#play{width:100%;padding:14px;border:0;border-radius:13px;background:#ffc4e4;color:#45213d;font-size:14px}
+.small{font-size:10px;color:#9da9c0;line-height:1.4;margin-top:12px}
+#map{position:fixed;right:10px;top:74px;background:#111827bb;border-radius:8px;padding:6px 8px;font-size:9px;pointer-events:none}
+@media(min-width:700px){#base{left:35px;bottom:28px}#buttons{right:35px;bottom:30px}}
+</style></head><body>
+<div id="game"></div>
+<div id="hud"><div class="top">
+<div class="panel"><div class="logo">RUPSHA <span style="color:#ffc4e4">: DREAM WORLD</span></div><div class="sub">MOUNTAIN CAT SANCTUARY</div></div>
+<div class="panel" id="mission"><b>YOUR MISSION</b>Find a kitten and give it a meal.</div>
+<div class="panel" id="stats">KITTENS 0<br>GROWN CATS 0</div>
+</div></div>
+<div id="hint">Move with joystick · Drag to look · ACT near an animal</div><div id="map">PINK PEAK · CAT MEADOW</div>
+<div id="controls"><div id="base"><div id="stick"></div></div><div id="buttons"><button class="ctrl" id="pet">PET</button><button class="ctrl" id="feed">FEED</button><button class="ctrl" id="sprint">RUN</button><button id="act">ACT</button></div></div>
+<div id="toast"></div>
+<div id="start"><div class="startbox"><h1>RUPSHA :<br><span>DREAM WORLD</span></h1>
+<p class="lead">A peaceful mountain sanctuary where you befriend kittens, help them grow into beautiful cats, and meet gentle big cats in a magical countryside.</p>
+<button id="play">ENTER THE DREAM WORLD</button>
+<div class="small">Enhanced 3D world · Third-person exploration · Feed, pet and grow your cat family. Internet is needed to load the 3D engine.</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game'),scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa7d8ed);scene.fog=new THREE.Fog(0xa7d8ed,65,210);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x40543a,1.55));
+scene.add(new THREE.AmbientLight(0xffffff,.28));
+const sun=new THREE.DirectionalLight(0xffe4c0,3.1);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.bias=-0.00025;scene.add(sun);
+const skyGlow=new THREE.Mesh(new THREE.SphereGeometry(5,24,16),new THREE.MeshBasicMaterial({color:0xffe9b3}));skyGlow.position.set(-65,65,-115);scene.add(skyGlow);
+const mat=(c,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const grass=mat(0x527b48),hill=mat(0x466b50),rock=mat(0x777d82),pink=mat(0xf18dbb,.62),pink2=mat(0xffc4dc,.58),skin=mat(0xffd4c2,.72),hair=mat(0x211e2c,.32),dark=mat(0x211b2c),white=mat(0xf7f4ef),gold=mat(0xf5c66c,.35),blue=mat(0x39a9ed,.22),leaf=mat(0x315d3f),bark=mat(0x50382b);
+function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+function cylinder(parent,x,y,z,rt,rb,h,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500,32,32),grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Meadow details: little flowers and smooth boulders
+for(let i=0;i<260;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<12&&z<18&&z>-28)continue;const flower=new THREE.Group();flower.position.set(x,.08,z);const stem=cylinder(flower,0,.18,0,.025,.025,.36,mat(0x4d8950));sphere(flower,0,.38,0,.11,.08,.11,mat([0xffd9eb,0xfff1a8,0xffffff,0xcbb8ff][i%4]));scene.add(flower)}
+for(let i=0;i<35;i++){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.3,0),rock);b.position.set((Math.random()-.5)*180,.35,(Math.random()-.5)*180);b.scale.y=.55;b.rotation.set(Math.random(),Math.random(),Math.random());b.castShadow=true;scene.add(b)}
+// Rolling hills
+for(let i=0;i<24;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;if(Math.abs(x)<25&&Math.abs(z)<25)continue;let h=10+Math.random()*18;const o=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),hill);o.position.set(x,-h*.58,z);o.scale.set(18+Math.random()*18,h,18+Math.random()*20);scene.add(o)}
+// Mountain home behind player
+const mountain=new THREE.Mesh(new THREE.ConeGeometry(48,65,7),mat(0x778b9a));mountain.position.set(-18,26,-92);mountain.rotation.y=.4;scene.add(mountain);
+const snow=new THREE.Mesh(new THREE.ConeGeometry(17,23,7),mat(0xe9edf4));snow.position.set(-18,57,-92);snow.rotation.y=.4;scene.add(snow);
+// path to distant city
+const road=box(scene,0,.06,-65,13,.12,190,mat(0x9c927e));road.rotation.y=0;
+for(let z=-145;z<-105;z+=10){for(let x of [-20,-12,18,27]){let h=12+Math.random()*22;let b=box(scene,x,h/2,z,8,h,8,mat([0xb7a6b1,0x9caec4,0xd4b78f][Math.floor(Math.random()*3)]));box(scene,x,h+0.2,z,8.5,.5,8.5,mat(0x4f586a));for(let yy=5;yy<h-2;yy+=5)box(scene,x,yy,z+4.05,1.2,1.5,.12,mat(0x6e8297));}}
+for(let i=0;i<50;i++){let x=(Math.random()-.5)*180,z=(Math.random()-.5)*190;if(Math.abs(x)<9&&z>-150&&z<20)continue;let trunk=cylinder(scene,x,1.7,z,.45,.7,3.4,mat(0x79563b));sphere(scene,x,4,z,2.4,3,2.4,mat(i%3?0x43845d:0x609b66));}
+// Dense layered woodland, detailed trunks and clustered foliage
+for(let i=0;i<115;i++){let x=(Math.random()-.5)*235,z=(Math.random()-.5)*235;if(Math.abs(x)<18&&z<25&&z>-35)continue;let h=4+Math.random()*5; cylinder(scene,x,h/2,z,.22+Math.random()*.18,.38,h,bark);for(let j=0;j<3;j++){let crown=sphere(scene,x+(Math.random()-.5)*1.1,h*.65+j*.85,z+(Math.random()-.5)*1.1,1.7+Math.random(),1.8+Math.random(),1.7+Math.random(),mat(j%2?0x315f42:0x47794b));crown.castShadow=true;}}
+// Thousands of low-poly grass blades, instanced for mobile performance
+const bladeGeo=new THREE.ConeGeometry(.055,.42,4);bladeGeo.translate(0,.21,0);const bladeMat=new THREE.MeshStandardMaterial({color:0x79a85d,roughness:1});const blades=new THREE.InstancedMesh(bladeGeo,bladeMat,1800);const dummy=new THREE.Object3D();for(let i=0;i<1800;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<10&&z<18&&z>-28){x+=15}dummy.position.set(x,.08,z);dummy.rotation.y=Math.random()*Math.PI;let sc=.55+Math.random()*1.4;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);}blades.receiveShadow=true;scene.add(blades);
+// cottage
+box(scene,-10,2,5,10,4,8,mat(0xf3d6c8));const roof=new THREE.Mesh(new THREE.ConeGeometry(7,4,4),mat(0x8e5871));roof.position.set(-10,6,5);roof.rotation.y=Math.PI/4;scene.add(roof);box(scene,-10,1,9.1,1.5,2,.2,mat(0x805c51));
+// Character: detailed anime-inspired heroine, soft face, blue eyes and flowing dark hair
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,12);
+const body=new THREE.Group();player.add(body);const leftArm=new THREE.Group(),rightArm=new THREE.Group(),leftLeg=new THREE.Group(),rightLeg=new THREE.Group();body.add(leftArm,rightArm,leftLeg,rightLeg);leftArm.position.set(-.48,1.72,0);rightArm.position.set(.48,1.72,0);sphere(leftArm,0,-.2,0,.13,.34,.13,skin);sphere(rightArm,0,-.2,0,.13,.34,.13,skin);leftLeg.position.set(-.18,.62,0);rightLeg.position.set(.18,.62,0);cylinder(leftLeg,0,-.18,0,.11,.13,.55,white);cylinder(rightLeg,0,-.18,0,.11,.13,.55,white);
+// torso and layered pleated pink dress
+sphere(body,0,1.55,0,.36,.48,.29,skin);const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.34,.69,.86,24,1),pink);skirt.position.y=1.05;skirt.castShadow=true;body.add(skirt);const hem=new THREE.Mesh(new THREE.TorusGeometry(.65,.045,8,32),pink2);hem.rotation.x=Math.PI/2;hem.position.y=.62;body.add(hem);
+for(let i=0;i<12;i++){let a=i*Math.PI/6;let pleat=box(body,Math.sin(a)*.49,1.02,Math.cos(a)*.49,.035,.67,.035,pink2);pleat.rotation.y=a;}
+// neck, face and ears
+cylinder(body,0,1.98,0,.13,.13,.24,skin);sphere(body,0,2.35,0,.37,.43,.33,skin);sphere(body,-.37,2.32,0,.07,.11,.07,skin);sphere(body,.37,2.32,0,.07,.11,.07,skin);
+// huge glossy blue eyes, pupils, highlights and lashes
+for(let side of [-1,1]){sphere(body,side*.155,2.39,.292,.105,.135,.055,white);sphere(body,side*.155,2.39,.342,.073,.098,.035,blue);sphere(body,side*.155,2.39,.37,.035,.065,.018,dark);sphere(body,side*.13,2.44,.392,.025,.03,.012,white);sphere(body,side*.18,2.35,.39,.012,.014,.01,white);for(let k=0;k<3;k++){let lash=box(body,side*(.07+k*.055),2.51,.31,.018,.065,.018,dark);lash.rotation.z=side*-.35;}}
+// small nose, mouth and blush
+sphere(body,0,2.27,.34,.018,.025,.012,mat(0xd98f8c));sphere(body,0,2.18,.325,.045,.012,.012,mat(0x9f626e));sphere(body,-.25,2.25,.285,.085,.045,.018,mat(0xf3a4a9,.9));sphere(body,.25,2.25,.285,.085,.045,.018,mat(0xf3a4a9,.9));
+// hair cap, long side locks, rear volume and individual bangs
+sphere(body,0,2.68,-.025,.42,.36,.39,hair);sphere(body,0,2.34,-.22,.42,.48,.22,hair);for(let side of [-1,1]){let lock=sphere(body,side*.36,1.65,.02,.16,.95,.17,hair);lock.rotation.z=side*-.13;let tip=sphere(body,side*.42,.85,.09,.12,.43,.13,hair);tip.rotation.z=side*.28;let rear=sphere(body,side*.37,2.05,-.27,.22,.7,.2,hair);rear.rotation.z=side*.18;}
+for(let i=0;i<9;i++){let x=(i-4)*.085;let bang=sphere(body,x,2.57,.285,.075,.29,.09,hair);bang.rotation.z=-x*.9;}
+// soft white high-neck blouse and pink shoulder cape
+sphere(body,0,1.91,.05,.31,.18,.3,white);const collar=new THREE.Mesh(new THREE.TorusGeometry(.22,.055,8,24),white);collar.position.set(0,1.94,.03);collar.rotation.x=Math.PI/2;body.add(collar);sphere(body,-.49,1.76,0,.2,.22,.25,pink2);sphere(body,.49,1.76,0,.2,.22,.25,pink2);
+// ribbon and small hair ornament
+sphere(body,0,2.93,-.02,.12,.08,.12,pink2);sphere(body,-.13,2.91,-.02,.13,.07,.08,pink);sphere(body,.13,2.91,-.02,.13,.07,.08,pink);
+// cat family
+const animals=[];
+function makeCat(x,z,type='kitten',color=0xf1e7dc){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const fur=mat(color),pinkEar=mat(0xf1a8bd),eye=mat(0x302b3a);
+ const size=type==='kitten'?.48:type==='bigcat'?1.25:.8;
+ sphere(g,0,.42*size,0,.48*size,.32*size,.28*size,fur);
+ sphere(g,0,.72*size,.16*size,.3*size,.3*size,.28*size,fur);
+ for(let s of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.12*size,.25*size,4),fur);ear.position.set(s*.2*size,.98*size,.13*size);ear.rotation.z=s*-.25;g.add(ear);sphere(g,s*.11*size,.73*size,.4*size,.035*size,.045*size,.02,eye);sphere(g,s*.2*size,.96*size,.19*size,.045*size,.07*size,.025*size,pinkEar)}
+ const tail=sphere(g,0,.48*size,-.42*size,.12*size,.12*size,.42*size,fur);tail.rotation.x=.8;
+ for(let s of [-1,1])cylinder(g,s*.22*size,.14*size,0,.07*size,.07*size,.28*size,fur);
+ if(type==='tiger'||type==='lion'){for(let i=0;i<4;i++)box(g,-.34*size+i*.22*size,.45*size,.26*size,.06*size,.36*size,.025*size,mat(0x44342b));if(type==='lion')sphere(g,0,.73*size,.08*size,.43*size,.42*size,.35*size,mat(0x9b6839))}
+ animals.push({group:g,type,stage:type==='kitten'?0:1,fed:0,color,pet:false});return g;
+}
+const kittenSpots=[[-4,3],[4,-5],[8,9],[-8,-10],[12,-18],[-13,18]];
+kittenSpots.forEach((p,i)=>makeCat(p[0],p[1],'kitten',[0xf4e9e0,0xd6c7e8,0xe6b5a7,0xfaf5ec,0xb7c6d9,0xd9b0c9][i]));
+makeCat(-14,-12,'tiger',0xd88d43);animals[animals.length-1].type='tiger';
+makeCat(17,-25,'lion',0xc18b4d);animals[animals.length-1].type='lion';
+function crystal(x,z){const g=new THREE.Group();g.position.set(x,0,z);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.7),mat(0x9ff4ff,.3));gem.position.y=1.1;g.add(gem);const glow=new THREE.PointLight(0x7eeaff,1.3,8);glow.position.y=1.2;g.add(glow);scene.add(g);return g}
+const crystals=[crystal(-5,-2),crystal(10,-12),crystal(-16,10)];let got=0;
+let yaw=0,pitch=.34,moveX=0,moveY=0,started=false,toastTimer=0,activeAnimal=null,sprinting=false,velocity=new THREE.Vector3(),walkPhase=0;
+const toast=t=>{const e=document.querySelector('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.opacity=0,2300)};
+const stats=()=>{let k=animals.filter(a=>a.type==='kitten').length,g=animals.filter(a=>a.type==='cat').length;document.querySelector('#stats').innerHTML=`KITTENS ${k}<br>GROWN CATS ${g}<br>CRYSTALS ${got}/3`};
+function nearAnimal(){let best=null,d=4;for(const a of animals){const q=a.group.position.distanceTo(player.position);if(q<d){d=q;best=a}}return best}
+function interact(mode){const a=nearAnimal();if(!a){toast("Walk closer to a kitten or big cat.");return}
+ if(mode==='feed'){if(a.type==='kitten'){a.fed++;toast(a.fed>=3?"Your kitten is growing!":"Yum! Kitten fed ("+a.fed+"/3). Feed it three times to grow.");if(a.fed>=3){a.type='cat';a.stage=1;a.group.scale.setScalar(1.45);toast("A kitten grew into a lovely grown cat!");}}else toast("This animal is already grown. Give it a gentle pet!");}
+ else{toast(a.type==='tiger'||a.type==='lion'?"A gentle, magical big-cat friendship!":"Purr… your cat loves the attention.");a.pet=true}
+ stats();
+}
+document.querySelector('#feed').onclick=()=>interact('feed');document.querySelector('#pet').onclick=()=>interact('pet');
+document.querySelector('#act').onclick=()=>{const a=nearAnimal();if(a)interact('pet');else if(got<3){let ix=crystals.findIndex(c=>c.visible&&c.position.distanceTo(player.position)<3.2);if(ix>=0){crystals[ix].visible=false;got++;toast("Dream crystal collected! "+got+"/3");stats();if(got===3)document.querySelector('#mission').innerHTML="<b>MISSION COMPLETE</b>Your mountain sanctuary is shining! Explore and befriend every animal.";else document.querySelector('#mission').innerHTML="<b>NEXT MISSION</b>Collect the remaining dream crystals."}else toast("Explore the meadow, find kittens and glowing crystals.");}else toast("Explore the mountain paths and meet your animal friends.");};
+const base=document.querySelector('#base'),stick=document.querySelector('#stick');let pointer=null;
+function setStick(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max}moveX=dx/max;moveY=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+base.addEventListener('pointerdown',e=>{pointer=e.pointerId;base.setPointerCapture(pointer);setStick(e)});base.addEventListener('pointermove',e=>{if(e.pointerId===pointer)setStick(e)});function reset(){pointer=null;moveX=moveY=0;stick.style.transform=''}base.addEventListener('pointerup',reset);base.addEventListener('pointercancel',reset);
+let lookPointer=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.27){lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookPointer){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.08,.85);lastX=e.clientX;lastY=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>lookPointer=null);
+const sprintBtn=document.querySelector('#sprint');sprintBtn.addEventListener('pointerdown',()=>{sprinting=true;sprintBtn.style.background='#ffc4e4';sprintBtn.style.color='#45213d'});['pointerup','pointercancel','pointerleave'].forEach(ev=>sprintBtn.addEventListener(ev,()=>{sprinting=false;sprintBtn.style.background='';sprintBtn.style.color=''}));
+document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').style.display='none';toast("Welcome home! Find kittens, feed them and explore.");};
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;
+ if(started){const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const input=forward.clone().multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(input.lengthSq()>1)input.normalize();const maxSpeed=sprinting?12:7.2;const target=input.multiplyScalar(maxSpeed);velocity.lerp(target,1-Math.exp(-dt*(input.lengthSq()>.001?11:8)));player.position.addScaledVector(velocity,dt);const moving=velocity.length()>.35;if(moving){const desired=Math.atan2(velocity.x,velocity.z);let diff=((desired-player.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;player.rotation.y+=diff*Math.min(1,dt*10);walkPhase+=dt*(sprinting?13:8);body.position.y=Math.abs(Math.sin(walkPhase))*0.07;leftArm.rotation.x=Math.sin(walkPhase)*.55;rightArm.rotation.x=-Math.sin(walkPhase)*.55;leftLeg.rotation.x=-Math.sin(walkPhase)*.35;rightLeg.rotation.x=Math.sin(walkPhase)*.35}else{body.position.y=Math.sin(now*.0018)*.018;leftArm.rotation.x*=.85;rightArm.rotation.x*=.85;leftLeg.rotation.x*=.85;rightLeg.rotation.x*=.85}
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-95,95);player.position.z=THREE.MathUtils.clamp(player.position.z,-165,45);
+ const followDist=7.2,camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*followDist,player.position.y+3.2+pitch*4.5,player.position.z+Math.cos(yaw)*followDist);camera.position.lerp(camTarget,1-Math.exp(-dt*5.5));camera.lookAt(player.position.x,player.position.y+1.55,player.position.z- Math.cos(yaw)*1.8);
+ animals.forEach((a,i)=>{a.group.rotation.y+=dt*.12;if(a.fed>0&&a.type==='kitten')a.group.position.y=Math.sin(now*.003+i)*.04});
+ crystals.forEach((c,i)=>{c.rotation.y+=dt*.8;c.position.y= Math.sin(now*.002+i)*.12});
+ const zone=player.position.z<-95?"CITY EDGE":player.position.z<-30?"COUNTRYSIDE":"MOUNTAIN MEADOW";document.querySelector('#map').textContent=zone;
+ }
+ renderer.render(scene,camera)}
+camera.position.set(0,5,20);camera.lookAt(0,1,0);requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+stats();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
